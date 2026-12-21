@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CalcVault — Creator & Utility Tools Directory</title>
+  <style>
+    :root {
+      --bg: #0b0f19; --card: #131a2a; --border: #23304d;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6; --gold: #f5b041;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 24px 16px 60px; }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    h1 { font-size: 1.6rem; }
+    .cta { background: var(--gold); color: #0b0f19; font-weight: 800; padding: 10px 16px; border-radius: 10px; text-decoration: none; font-size: 0.9rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    input, .chip { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 9px 13px; border-radius: 9px; font-size: 0.9rem; cursor: pointer; }
+    input { flex: 1; min-width: 200px; cursor: text; }
+    .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+    .card.featured { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(245,176,65,0.25); }
+    .meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--muted); }
+    .tag { background: rgba(59,130,246,0.16); color: #93c5fd; padding: 3px 8px; border-radius: 999px; font-weight: 600; }
+    .feat-badge { background: rgba(245,176,65,0.18); color: var(--gold); padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+    .card h2 { font-size: 1.05rem; margin: 8px 0 6px; }
+    .card p { font-size: 0.88rem; color: var(--muted); line-height: 1.45; }
+    .open-btn { display: inline-block; text-align: center; background: #1e293b; color: #fff; text-decoration: none; padding: 10px; border-radius: 9px; font-weight: 600; font-size: 0.88rem; }
+    .open-btn:hover { background: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Creator & Utility Micro Directory</h1>
+        <p style="color:var(--muted);font-size:0.9rem;">Free browser calculators & creator tools</p>
+      </div>
+      <!-- Gumroad ürün/checkout linkini buraya yapıştır (ör: https://gumroad.com/l/featured-listing) -->
+      <a class="cta" href="https://gumroad.com" target="_blank" rel="noopener">Get Featured Listing</a>
+    </header>
+
+    <div class="controls" id="filters">
+      <input id="q" type="search" placeholder="Search tools..." />
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <script>
+    const GUMROAD_FEATURED_URL = "https://gumroad.com";
+    document.querySelector(".cta").href = GUMROAD_FEATURED_URL;
+
+    // E-Tablolar CSV yayın linkini buraya yapıştırırsan otomatik yüklenir; boşsa aşağıdaki 14 araç çalışır.
+    const SHEET_CSV_URL = "";
+
+    const FALLBACK_TOOLS = [
+      { name: "SmartCalc Hub", url: "https://smartcalc-hub-theta.vercel.app", desc: "Free all-in-one calculator suite for everyday math, percentages, BMI, loan EMI, age, date difference, and discounts.", cat: "All-in-One Utility", featured: true },
+      { name: "Engagement Rate Calculator", url: "https://social-engagement-tool.vercel.app", desc: "Free calculator to measure Instagram, TikTok, YouTube, and X engagement rates based on followers, likes, comments, and shares.", cat: "Engagement Rate" },
+      { name: "Brand Deal Rate Calculator", url: "https://brand-deal-rate-calculator.vercel.app", desc: "Free calculator to estimate sponsorship and brand deal rates for Instagram, TikTok, YouTube, and X.", cat: "Sponsorship & Pricing" },
+      { name: "Salary to Hourly & Daily Rate Converter", url: "https://salary-to-hourly-converter.vercel.app", desc: "Free calculator that converts yearly or monthly salaries into hourly, daily, and weekly rates.", cat: "Ad Revenue & Earnings" },
+      { name: "Freelance & Side Hustle Hourly Rate Calculator", url: "https://freelance-hourly-rate-calculator-sable.vercel.app", desc: "Free calculator to find your minimum hourly and day rate after taxes, expenses, and unbilled hours.", cat: "Ad Revenue & Earnings" },
+      { name: "Tip Split & Bill Divider", url: "https://tip-split-calculator-ten.vercel.app", desc: "Free calculator to split restaurant or group bills with custom tips per person.", cat: "All-in-One Utility" },
+      { name: "Savings Goal & Target Date Calculator", url: "https://savings-goal-calculator-weld.vercel.app", desc: "Free calculator to estimate how many months it takes to reach a savings goal and target date.", cat: "Ad Revenue & Earnings" },
+      { name: "Final Grade Needed Calculator", url: "https://final-grade-calculator-sand.vercel.app", desc: "Free student calculator to find the exact final exam score needed to hit a target grade.", cat: "All-in-One Utility" },
+      { name: "Focus & Pomodoro Time Block Calculator", url: "https://pomodoro-time-block-calculator.vercel.app", desc: "Free productivity calculator that turns available hours into focus blocks and breaks.", cat: "All-in-One Utility" },
+      { name: "Notice Period & Workday Counter", url: "https://notice-period-workday-counter.vercel.app", desc: "Free career and HR calculator to count net working days and notice timelines.", cat: "All-in-One Utility" },
+      { name: "Daily Water Intake Calculator", url: "https://water-intake-calculator-nine.vercel.app", desc: "Free hydration calculator to estimate daily water intake by weight, activity, and weather.", cat: "All-in-One Utility" },
+      { name: "Caffeine Cutoff & Sleep Impact Calculator", url: "https://caffeine-cutoff-calculator.vercel.app", desc: "Free sleep and energy calculator to estimate remaining caffeine at bedtime and cutoff time.", cat: "All-in-One Utility" },
+      { name: "Screen Time Yearly Cost Calculator", url: "https://screen-time-yearly-cost.vercel.app", desc: "Interactive calculator that converts daily screen time into yearly hours and waking days lost.", cat: "All-in-One Utility" },
+      { name: "Age in Days & Countdown Calculator", url: "https://age-in-days-countdown.vercel.app", desc: "Free time utility to calculate exact days lived since birth or live event countdowns.", cat: "All-in-One Utility" }
+    ];
+
+    let tools = FALLBACK_TOOLS;
+    let activeCat = "All";
+
+    function splitCSVLine(line) {
+      const result = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          result.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      result.push(cur.trim());
+      return result;
+    }
+
+    function parseCSV(text) {
+      const rows = text.trim().split(/\r?\n/).slice(1);
+      return rows.map(line => {
+        const cols = splitCSVLine(line);
+        return {
+          name: cols[0] || "",
+          url: cols[1] || "",
+          desc: cols[2] || "",
+          cat: cols[3] || "All-in-One Utility",
+          featured: (cols[4] || "").toLowerCase() === "true"
+        };
+      }).filter(t => t.name && t.url);
+    }
+
+    function renderFilters() {
+      const cats = ["All", ...new Set(tools.map(t => t.cat))];
+      const bar = document.getElementById("filters");
+      const input = document.getElementById("q");
+      bar.querySelectorAll(".chip").forEach(el => el.remove());
+      cats.forEach(c => {
+        const btn = document.createElement("button");
+        btn.className = "chip" + (c === activeCat ? " active" : "");
+        btn.textContent = c;
+        btn.onclick = () => { activeCat = c; renderFilters(); renderGrid(); };
+        bar.appendChild(btn);
+      });
+      input.oninput = renderGrid;
+    }
+
+    function renderGrid() {
+      const q = document.getElementById("q").value.toLowerCase().trim();
+      const filtered = tools
+        .filter(t => activeCat === "All" || t.cat === activeCat)
+        .filter(t => !q || t.name.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q))
+        .sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+
+      document.getElementById("grid").innerHTML = filtered.map(t => `
+        <article class="card ${t.featured ? "featured" : ""}">
+          <div>
+            <div class="meta">
+              <span class="tag">${t.cat}</span>
+              ${t.featured ? '<span class="feat-badge">FEATURED</span>' : ""}
+            </div>
+            <h2>${t.name}</h2>
+            <p>${t.desc}</p>
+          </div>
+          <a class="open-btn" href="${t.url}" target="_blank" rel="noopener">Open Tool →</a>
+        </article>
+      `).join("");
+    }
+
+    (async () => {
+      if (SHEET_CSV_URL) {
+        try {
+          const res = await fetch(SHEET_CSV_URL);
+          const parsed = parseCSV(await res.text());
+          if (parsed.length) tools = parsed;
+        } catch {}
+      }
+      renderFilters();
+      renderGrid();
+    })();
+  </script>
+</body>
+</html>
